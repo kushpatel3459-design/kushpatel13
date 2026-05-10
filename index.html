@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>BIONIC ARM CONTROL</title>
+
+<style>
+
+body{
+
+  margin:0;
+  padding:0;
+  font-family:Arial;
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:white;
+  text-align:center;
+}
+
+.container{
+
+  padding:20px;
+}
+
+h1{
+
+  font-size:40px;
+  margin-top:20px;
+  color:#00e5ff;
+}
+
+.status{
+
+  margin:15px auto;
+  width:300px;
+  padding:15px;
+  border-radius:15px;
+  background:rgba(255,255,255,0.1);
+  backdrop-filter:blur(10px);
+}
+
+button{
+
+  border:none;
+  border-radius:20px;
+  padding:18px;
+  margin:12px;
+  width:250px;
+  font-size:20px;
+  font-weight:bold;
+  color:white;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{
+
+  transform:scale(1.05);
+}
+
+.connect{
+  background:#00c853;
+}
+
+.voice{
+  background:#8e24aa;
+}
+
+.stop{
+  background:#ff1744;
+}
+
+.phone{
+  background:#1e88e5;
+}
+
+.glass{
+  background:#ff9800;
+}
+
+.thumb{
+  background:#00acc1;
+}
+
+.fist{
+  background:#d81b60;
+}
+
+.open{
+  background:#43a047;
+}
+
+.rgb{
+
+  width:100%;
+  height:10px;
+  margin-top:20px;
+  animation:rgb 5s linear infinite;
+}
+
+@keyframes rgb{
+
+  0%{background:red;}
+  20%{background:orange;}
+  40%{background:yellow;}
+  60%{background:green;}
+  80%{background:blue;}
+  100%{background:purple;}
+}
+
+.slider{
+
+  width:300px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="rgb"></div>
+
+<div class="container">
+
+<h1>BIONIC ARM</h1>
+
+<div class="status">
+
+<h2 id="btStatus">
+Bluetooth: Disconnected
+</h2>
+
+<h2 id="battery">
+Battery: 100%
+</h2>
+
+<h2 id="mode">
+Mode: Idle
+</h2>
+
+</div>
+
+<button class="connect"
+onclick="connectBluetooth()">
+
+CONNECT BLUETOOTH
+
+</button>
+
+<br>
+
+<button class="voice"
+onclick="startVoice()">
+
+VOICE COMMAND
+
+</button>
+
+<br>
+
+<h2>PREDEFINED GRIPS</h2>
+
+<button class="phone"
+onclick="phoneGrip()">
+
+PHONE GRIP
+
+</button>
+
+<br>
+
+<button class="glass"
+onclick="glassGrip()">
+
+GLASS GRIP
+
+</button>
+
+<br>
+
+<button class="thumb"
+onclick="thumbUp()">
+
+THUMB UP
+
+</button>
+
+<br>
+
+<button class="fist"
+onclick="fistMode()">
+
+FIST MODE
+
+</button>
+
+<br>
+
+<button class="open"
+onclick="openHand()">
+
+OPEN HAND
+
+</button>
+
+<br>
+
+<button class="stop"
+onclick="stopAll()">
+
+EMERGENCY STOP
+
+</button>
+
+<br><br>
+
+<h2>Motion Speed</h2>
+
+<input type="range"
+min="1"
+max="20"
+value="10"
+class="slider"
+id="speedSlider">
+
+</div>
+
+<script>
+
+let characteristic;
+
+let batteryLevel = 100;
+
+async function connectBluetooth(){
+
+  try{
+
+    const device =
+    await navigator.bluetooth.requestDevice({
+
+      acceptAllDevices:true,
+
+      optionalServices:[
+      '12345678-1234-1234-1234-123456789abc']
+
+    });
+
+    const server =
+    await device.gatt.connect();
+
+    const service =
+    await server.getPrimaryService(
+    '12345678-1234-1234-1234-123456789abc');
+
+    characteristic =
+    await service.getCharacteristic(
+    'abcd1234-5678-1234-5678-abcdef123456');
+
+    document.getElementById("btStatus")
+    .innerHTML =
+    "Bluetooth: Connected";
+
+  }
+
+  catch(error){
+
+    alert(error);
+
+  }
+}
+
+async function sendData(s1,s2,s3){
+
+  if(!characteristic){
+
+    alert("Connect Bluetooth First");
+    return;
+  }
+
+  let speed =
+  document.getElementById("speedSlider").value;
+
+  let data =
+  s1 + "," +
+  s2 + "," +
+  s3 + "," +
+  speed;
+
+  let encoder =
+  new TextEncoder();
+
+  await characteristic.writeValue(
+  encoder.encode(data));
+
+}
+
+function setMode(name){
+
+  document.getElementById("mode")
+  .innerHTML =
+  "Mode: " + name;
+}
+
+function phoneGrip(){
+
+  sendData(120,170,100);
+
+  setMode("Phone Grip");
+}
+
+function glassGrip(){
+
+  sendData(140,150,140);
+
+  setMode("Glass Grip");
+}
+
+function thumbUp(){
+
+  sendData(180,0,0);
+
+  setMode("Thumb Up");
+}
+
+function fistMode(){
+
+  sendData(180,180,180);
+
+  setMode("Fist");
+}
+
+function openHand(){
+
+  sendData(0,0,0);
+
+  setMode("Open Hand");
+}
+
+function stopAll(){
+
+  sendData(90,90,90);
+
+  setMode("Emergency Stop");
+}
+
+function startVoice(){
+
+  const recognition =
+  new webkitSpeechRecognition();
+
+  recognition.lang = "en-US";
+
+  recognition.start();
+
+  recognition.onresult =
+  function(event){
+
+    let command =
+    event.results[0][0].transcript
+    .toLowerCase();
+
+    alert("Command: " + command);
+
+    if(command.includes("phone")){
+
+      phoneGrip();
+    }
+
+    else if(command.includes("glass")){
+
+      glassGrip();
+    }
+
+    else if(command.includes("thumb")){
+
+      thumbUp();
+    }
+
+    else if(command.includes("fist")){
+
+      fistMode();
+    }
+
+    else if(command.includes("open")){
+
+      openHand();
+    }
+
+    else if(command.includes("stop")){
+
+      stopAll();
+    }
+  };
+}
+
+setInterval(function(){
+
+  batteryLevel--;
+
+  if(batteryLevel < 0){
+
+    batteryLevel = 100;
+  }
+
+  document.getElementById("battery")
+  .innerHTML =
+  "Battery: " + batteryLevel + "%";
+
+},5000);
+
+</script>
+
+</body>
+
+</html>
